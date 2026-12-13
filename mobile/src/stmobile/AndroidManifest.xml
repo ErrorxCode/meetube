@@ -64,6 +64,11 @@
             <action android:name="android.intent.action.VIEW" />
             <data android:mimeType="application/vnd.android.package-archive" />
         </intent>
+        <!-- Android 11+ package visibility: allow SpeechRecognizer.isRecognitionAvailable()
+             to discover the system recognition service before launching voice search. -->
+        <intent>
+            <action android:name="android.speech.RecognitionService" />
+        </intent>
     </queries>
 
     <!-- Casting (Route B): SSDP/DIAL discovery needs multicast (Android filters multicast in
