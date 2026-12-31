@@ -535,6 +535,61 @@ public class Utils {
         return String.format(QR_CODE_URL_TEMPLATE, data);
     }
 
+    /**
+     * Build the official YouTube watch URL used to hand a video to the Shorts creation flow.
+     * A positive position is carried as a seconds timestamp so the creator can start from the
+     * moment they just found. YouTube still decides whether the account/video is eligible.
+     */
+    public static Uri createYouTubeWatchUri(String videoId, long positionMs) {
+        if (videoId == null || videoId.trim().isEmpty()) {
+            return null;
+        }
+
+        Uri.Builder builder = new Uri.Builder()
+                .scheme("https")
+                .authority("www.youtube.com")
+                .appendPath("watch")
+                .appendQueryParameter("v", videoId.trim());
+
+        long positionSec = Math.max(0, positionMs) / 1_000L;
+        if (positionSec > 0) {
+            builder.appendQueryParameter("t", positionSec + "s");
+        }
+
+        return builder.build();
+    }
+
+    /**
+     * Open the video in the installed YouTube Android app. When it is unavailable, fall back to
+     * the normal browser route instead of leaving the action with no result.
+     *
+     * @return true when the YouTube app accepted the hand-off, false when the browser fallback ran
+     */
+    public static boolean openVideoInYouTube(Context context, String videoId, long positionMs) {
+        if (context == null) {
+            return false;
+        }
+
+        Uri watchUri = createYouTubeWatchUri(videoId, positionMs);
+        if (watchUri == null) {
+            return false;
+        }
+
+        Intent intent = new Intent(Intent.ACTION_VIEW, watchUri)
+                .setPackage("com.google.android.youtube");
+        if (!(context instanceof Activity)) {
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        }
+
+        try {
+            context.startActivity(intent);
+            return true;
+        } catch (ActivityNotFoundException e) {
+            openLinkExt(context, watchUri.toString());
+            return false;
+        }
+    }
+
     public static void openLink(Context context, String url) {
         try {
             WebBrowserPresenter.instance(context).loadUrl(url);

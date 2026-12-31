@@ -555,6 +555,19 @@ public class PlayerUIController extends BasePlayerController {
         AppDialogUtil.appendShareQRLinkDialogItem(getContext(), dialogPresenter, getVideo(), positionSec);
         AppDialogUtil.appendShareEmbedLinkDialogItem(getContext(), dialogPresenter, getVideo(), positionSec);
 
+        // The official YouTube app owns the Shorts editor and enforces channel/video eligibility.
+        // Hand off the current video at the playhead; the creator can then choose Remix > Edit into a Short.
+        if (PhoneUi.isEnabled() && video.videoId != null && !video.isLive && !video.isUpcoming
+                && !video.isShorts && !video.belongsToShorts()) {
+            dialogPresenter.appendSingleButton(UiOptionItem.from(
+                    getContext().getString(R.string.create_short_in_youtube),
+                    optionItem -> {
+                        long positionMs = getPlayer() != null ? Math.max(0, getPlayer().getPositionMs()) : 0;
+                        Utils.openVideoInYouTube(getContext(), video.videoId, positionMs);
+                        dialogPresenter.closeDialog();
+                    }));
+        }
+
         dialogPresenter.showDialog(getVideo().getTitle());
     }
 
